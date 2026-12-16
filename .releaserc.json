@@ -30,6 +30,11 @@
       "name": "qrc-protocol",
       "prerelease": "qrc-protocol",
       "channel": "qrc-protocol"
+    },
+    {
+      "name": "feature/selector-blocks-routing",
+      "prerelease": "selector-blocks-routing",
+      "channel": "selector-blocks-routing"
     }
   ]
 }
