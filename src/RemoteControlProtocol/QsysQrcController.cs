@@ -48,6 +48,7 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys.RemoteControlProtocol
         public StatusMonitorBase CommunicationMonitor { get; private set; }
 
         public Dictionary<string, QsysLevelControl> LevelControlPoints { get; private set; }
+        public Dictionary<string, QsysSelector> Selectors { get; private set; }
         public Dictionary<string, QsysDialer> Dialers { get; set; }
         public Dictionary<string, QsysCamera> Cameras { get; set; }
         public List<QsysPresets> PresetList { get; } = new List<QsysPresets>();
@@ -141,6 +142,7 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys.RemoteControlProtocol
             IsActiveFeedback = new BoolFeedback(Key + "-IsActiveFeedback", () => IsActive);
 
             LevelControlPoints = new Dictionary<string, QsysLevelControl>();
+            Selectors = new Dictionary<string, QsysSelector>();
             Dialers = new Dictionary<string, QsysDialer>();
             Cameras = new Dictionary<string, QsysCamera>();
             Presets = new Dictionary<string, IKeyName>();
@@ -248,6 +250,7 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys.RemoteControlProtocol
             _password = props.Control.TcpSshProperties.Password;
 
             LevelControlPoints.Clear();
+            Selectors.Clear();
             PresetList.Clear();
             Dialers.Clear();
             Cameras.Clear();
@@ -275,6 +278,18 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys.RemoteControlProtocol
                     LevelControlPoints.Add(key, new QsysLevelControl(key, value, this));
                     this.LogVerbose("Added LevelControlPoint {Key} LevelTag: {LevelTag} MuteTag: {MuteTag}", key,
                         value.LevelInstanceTag, value.MuteInstanceTag);
+                }
+            }
+            if (props.SelectorBlocks != null)
+            {
+                foreach (KeyValuePair<string, QsysSelectorBlockConfig> block in props.SelectorBlocks)
+                {
+                    string key = string.Format("{0}-{1}{2}", Key, prefix, block.Key);
+                    var value = block.Value;
+                    value.InputTag = FormatTag(prefix, value.InputTag);
+
+                    Selectors.Add(key, new QsysSelector(key, value, this));
+                    this.LogVerbose("Added Selector {Key} InputTag: {InputTag}", key, value.InputTag);
                 }
             }
             if (props.Presets != null)
@@ -452,6 +467,11 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys.RemoteControlProtocol
             foreach (var level in LevelControlPoints)
             {
                 level.Value.Subscribe();
+            }
+
+            foreach (var selector in Selectors)
+            {
+                selector.Value.Subscribe();
             }
 
             foreach (var dialer in Dialers)
@@ -1003,6 +1023,12 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys.RemoteControlProtocol
         /// </summary>
         private void DispatchControlUpdate(string customName, string stringValue, string rawValue, string position)
         {
+            // A selector is not exclusive: a level control may share the named control, so keep dispatching
+            foreach (var selector in Selectors)
+            {
+                selector.Value.ParseSubscriptionMessage(customName, rawValue);
+            }
+
             foreach (var controlPoint in LevelControlPoints)
             {
                 if (customName == controlPoint.Value.LevelInstanceTag)

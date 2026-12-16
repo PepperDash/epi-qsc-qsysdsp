@@ -121,7 +121,7 @@ Tcpip
 
 #### Plugin Configuration Object
 
-Same `properties` shape as ECP (`levelControlBlocks`, `presets`, `dialerControlBlocks`, `cameraControlBlocks` below), only the `type` and `control` blocks differ.
+Same `properties` shape as ECP (`levelControlBlocks`, `selectorBlocks`, `presets`, `dialerControlBlocks`, `cameraControlBlocks` below), only the `type` and `control` blocks differ.
 
 ```json
 {
@@ -207,7 +207,7 @@ getdspcomponents <deviceKey>
 
 ### Shared Configuration (ECP & QRC)
 
-The level control, preset, dialer, and camera control block configuration, and the SiMPL bridge/join map below, are identical regardless of which protocol device type is used - both implementations share the same control point classes and bridge.
+The level control, selector, preset, dialer, and camera control block configuration, and the SiMPL bridge/join map below, are identical regardless of which protocol device type is used - both implementations share the same control point classes and bridge.
 
 #### Plugin Level Control Configuration Object
 
@@ -317,6 +317,53 @@ The level control, preset, dialer, and camera control block configuration, and t
 	}
 }
 ```
+
+#### Plugin Selector Blocks (routing)
+
+A selector block is a source selector that Essentials routes like any other routing device. It is a numeric Q-SYS named control that picks one of several inputs. The plugin registers it as a routing device with one audio input port per named input and one audio output port (`output`), so it can sit in a tie-line path with no room-specific code. This is the supported way to route "source X to this selector". A `levelControlBlocks` entry with `useAbsoluteValue` does not expose routing ports and is unchanged.
+
+```json
+"properties": {
+	"selectorBlocks": {
+		"selector-program": {
+			"label": "Program Selector",
+			"inputTag": "RouterOutput1Select",
+			"inputs": [
+				{ "name": "Laptop1", "value": 1 },
+				{ "name": "AppleTv1", "value": 4 }
+			]
+		}
+	}
+}
+```
+
+| Property | Description |
+|---|---|
+| `selectorBlocks` key | Block key. The device key is `{dspKey}-{prefix}{blockKey}`, with a single `-` between the DSP key and the block key (the same pattern as `levelControlBlocks`). For a DSP keyed `dsp-1` the block above is `dsp-1-selector-program` |
+| `label` | Name shown for the device |
+| `inputTag` | The named control (with the `prefix`, if one is configured) that holds the selected input number |
+| `inputs[].name` | Input name. It is the input port key used in tie lines |
+| `inputs[].value` | Value written to the named control to select that input |
+| `disabled` | `true` to skip the block |
+
+Behavior:
+
+- Routing an input port to the selector writes that input's `value` to `inputTag`.
+- The current input is read back from the control's value and follows changes made on the Q-SYS side. `CurrentRoutes` and `RouteChanged` update, so routing feedback listeners are notified.
+- A value with no matching input, a non-numeric value, or a DSP that goes offline reports no current input. An unknown value is logged once.
+- A selector always has an input, so `ClearRoute` does nothing.
+
+Tie-line wiring: tie each source's output to a selector input port (the port key is the input `name`), and the selector's `output` port to the sink.
+
+```json
+"tieLines": [
+	{ "sourceKey": "laptop-1", "sourcePort": "hdmiOut", "destinationKey": "dsp-1-selector-program", "destinationPort": "Laptop1" },
+	{ "sourceKey": "appletv-1", "sourcePort": "hdmiOut", "destinationKey": "dsp-1-selector-program", "destinationPort": "AppleTv1" },
+	{ "sourceKey": "dsp-1-selector-program", "sourcePort": "output", "destinationKey": "audio-sink-1", "destinationPort": "audioIn" }
+]
+```
+
+An Essentials route request from `laptop-1` to `audio-sink-1` then switches the selector to value `1`.
 
 #### Plugin Preset Configuration Object
 

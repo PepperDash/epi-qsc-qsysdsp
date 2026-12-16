@@ -20,6 +20,7 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys
 		string AutoTrackingKey { get; }
 
 		Dictionary<string, QsysLevelControl> LevelControlPoints { get; }
+		Dictionary<string, QsysSelector> Selectors { get; }
 		Dictionary<string, QsysDialer> Dialers { get; }
 		Dictionary<string, QsysCamera> Cameras { get; }
 		List<QsysPresets> PresetList { get; }

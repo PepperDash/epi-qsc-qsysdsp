@@ -50,6 +50,9 @@ namespace PepperDash.Essentials.Plugins.Qsc.Qsys.RemoteControlProtocol
 		[JsonProperty("levelControlBlocks")]
 		public Dictionary<string, QsysLevelControlBlockConfig> LevelControlBlocks { get; set; }
 
+		[JsonProperty("selectorBlocks")]
+		public Dictionary<string, QsysSelectorBlockConfig> SelectorBlocks { get; set; }
+
 		[JsonProperty("dialerControlBlocks")]
 		public Dictionary<string, QscDialerConfig> DialerControlBlocks { get; set; }
 
